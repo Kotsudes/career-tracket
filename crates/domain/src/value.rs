@@ -102,6 +102,9 @@ impl UtcInstant {
         }
         Ok(Self(date))
     }
+    pub fn to_millis(self) -> i64 {
+        self.0.timestamp_millis()
+    }
 }
 impl FromStr for UtcInstant {
     type Err = ValidationError;
@@ -124,20 +127,25 @@ impl fmt::Display for UtcInstant {
     }
 }
 
-pub fn validate_offer_url(value: &str) -> Result<String, ValidationError> {
+/// HTTP(S) URL without embedded credentials; shared by offer and LinkedIn links.
+pub fn validate_web_url(field: &'static str, value: &str) -> Result<String, ValidationError> {
     let url = url::Url::parse(value.trim())
-        .map_err(|_| ValidationError::new("offer_url", "URL HTTP ou HTTPS attendue"))?;
+        .map_err(|_| ValidationError::new(field, "URL HTTP ou HTTPS attendue"))?;
     if !matches!(url.scheme(), "http" | "https")
         || !url.has_host()
         || !url.username().is_empty()
         || url.password().is_some()
     {
         return Err(ValidationError::new(
-            "offer_url",
+            field,
             "URL HTTP ou HTTPS sans identifiants attendue",
         ));
     }
     Ok(url.into())
+}
+
+pub fn validate_offer_url(value: &str) -> Result<String, ValidationError> {
+    validate_web_url("offer_url", value)
 }
 
 #[cfg(test)]

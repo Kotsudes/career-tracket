@@ -4,7 +4,6 @@ use gpui_kit::component::{
     ActiveTheme, Collapsible, Icon, Selectable, StyledExt,
     button::{Button, ButtonVariants},
     sidebar::SidebarItem,
-    table::{Table, TableBody, TableCell, TableHead, TableHeader, TableRow},
 };
 use gpui_kit::{
     App, ClickEvent, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
@@ -86,7 +85,7 @@ impl SidebarItem for Navigation {
 }
 
 #[derive(IntoElement)]
-pub(super) struct EmptyState {
+pub(crate) struct EmptyState {
     title: SharedString,
     description: SharedString,
 }
@@ -118,27 +117,4 @@ impl RenderOnce for EmptyState {
                     .child(self.description),
             )
     }
-}
-
-/// A bounded empty table; populated collections will use DataTable in their feature.
-pub(super) fn empty_table(
-    title: &'static str,
-    headers: &[&'static str],
-    empty: EmptyState,
-) -> Table {
-    Table::new()
-        .accessibility_label(title)
-        .child(TableHeader::new().child(
-            TableRow::new().children(headers.iter().map(|header| TableHead::new().child(*header))),
-        ))
-        .child(
-            TableBody::new().child(
-                TableRow::new().child(
-                    TableCell::new()
-                        .col_span(headers.len())
-                        .text_center()
-                        .child(empty),
-                ),
-            ),
-        )
 }

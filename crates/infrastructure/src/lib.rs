@@ -5,5 +5,6 @@ pub mod database;
 pub mod instance;
 pub mod poc_scheduler;
 pub mod probe;
+pub mod scheduler;
 pub mod storage;
 pub mod windows_poc;

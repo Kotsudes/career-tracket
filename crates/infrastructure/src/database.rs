@@ -1,5 +1,11 @@
 //! Product connection policy and append-only migrations, separate from phase 0.
+mod applications;
+mod catalog;
+mod contacts;
+mod interviews;
+mod reminders;
 mod repository;
+mod resumes;
 #[cfg(test)]
 mod tests;
 use crate::storage::{StorageError, StorageNamespace, StoragePaths};

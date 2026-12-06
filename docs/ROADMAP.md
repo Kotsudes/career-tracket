@@ -11,7 +11,7 @@ Cocher uniquement après critères d'acceptation réellement vérifiés. Reporte
 - [x] P0.6 Autostart. AC : lancement à l'ouverture de session confirmé humainement, désactivation/nettoyage vérifiés, absence de lancement à la connexion suivante confirmée humainement.
 - [x] P0.7 Gate. AC : fmt/clippy/13 tests/builds debug et release réussis localement et en CI Windows distante ; preuves humaines consignées, Narrateur écarté à la demande de l'utilisateur. Run 47650581150, commit ab2345a.
 
-État au 2026-12-06 : **phase 0 validée**, P0.1 à P0.7 cochés. Phase 1 en cours : fondations T1.1–T1.3 validées localement ; T1.4 attend la recette humaine du nouveau shell, T1.5 la vérification de la CI adaptée. Narrateur reste écarté à la demande de l'utilisateur. Preuves dans [VALIDATION.md](VALIDATION.md), recette produit dans [PHASE-1.md](PHASE-1.md).
+État au 2026-12-06 : **phases 0 et 1 validées**. Shell et corrections confirmés humainement, contrôles complets locaux réussis et CI check/fmt/cache réussie sur 5026b37. T2.1 et T2.2 validées après recette et correction du message de suppression ; reprise à T2.3. Narrateur reste écarté à la demande de l'utilisateur. Preuves dans [VALIDATION.md](VALIDATION.md), recette produit dans [PHASE-1.md](PHASE-1.md).
 
 Avancement indépendant de la gate :
 
@@ -38,27 +38,30 @@ Avancement indépendant de la gate :
 - [x] T1.2 Créer migrations modèle métier, indexes, seed catégories/paramètres idempotent. AC : quinze tables MVP, index/FK/contraintes, DB vide et montée v1 vers v2, réouverture sans écraser les préférences et intégrité testées.
 - [x] T1.3 Repositories, transactions, DTO, erreurs, validation, horloge injectable. AC : ports et adaptateurs de fondation, valeurs métier typées, transaction candidature/historique et rollback après erreur, tests sur DB temporaire avec horloge fixe. Les CRUD complets restent dans les phases métier.
 - [x] T1.4 Shell GPUI navigation, layout, thème, composants formulaires/tableaux, états vides. Navigation/focus/thèmes/F5/redimensionnement/DPI et corrections d'alignement confirmés humainement. Voir PHASE-1.md.
-- [ ] T1.5 GitHub Actions windows-latest. Toolchain et actions épinglés, cache préparé, check/fmt à chaque push ; Clippy/suite complète en fin de phase et release à la livraison par workflow_dispatch, selon la nouvelle stratégie. AC : pipeline reproductible, sans données personnelles ; nouvelle configuration distante encore non exécutée.
+- [x] T1.5 GitHub Actions windows-latest. Toolchain/actions épinglés et CI check/fmt/cache réussie (run 47671869982). Clippy/suite complète en fin de phase et release à la livraison via workflow_dispatch ; étapes distantes non sélectionnées marquées skipped, pas réussies. Contrôles complets de phase 1 réussis localement.
 
 ## Phase 2 — Candidatures (P1)
-- [ ] T2.1 CRUD entreprise/catégorie et sélecteurs de formulaire. AC : pas de suppression référencée, doublons signalés.
-- [ ] T2.2 CRUD candidature et validation des champs. AC : champs spécifiés conservés après redémarrage, date obligatoire dès envoi, erreur URL claire.
-- [ ] T2.3 Liste, recherche, filtres combinés, tri, fiche détaillée. AC : résultats corrects et états vide/erreur.
-- [ ] T2.4 Statut, historique et archivage/restauration. AC : transaction, historique exact, correction possible, terminal traité.
+
+T2.3, T2.4, format JJ/MM/AAAA, T3.1, T3.2 et T3.3 validés (recette humaine + scénario piloté) sur la session isolée t23-manual ; voir VALIDATION.md. T4.1, T4.2 et T4.3 validés humainement sur la session isolée t23-manual. T5.1 et T5.2 validés (T5.1 humainement, T5.2 par tests AC). Prochaine tâche : T5.3.
+
+- [x] T2.1 CRUD entreprise/catégorie et sélecteurs de formulaire. Recette humaine confirmée ; message de suppression référencée corrigé et régression SQLite testée. Doublons signalés, archivage/restauration et sélecteurs fonctionnels. Voir VALIDATION.md.
+- [x] T2.2 CRUD candidature et validation des champs. Recette native confirmée ; persistance/réouverture, transaction et CV exact existant testés automatiquement. Choix d'un nouveau CV à brancher avec T4.2. Date obligatoire dès envoi, erreur URL claire. Voir VALIDATION.md pour la portée de la recette et les devises proposées.
+- [x] T2.3 Liste, recherche, filtres combinés, tri, fiche détaillée. Recherche entreprise/poste normalisée, filtres catégorie/statut/contrat/pays/plage de dates combinés, tri utilisateur stable par en-tête, pagination 25 lignes avec total, fiche détaillée (informations complètes, retour liste, édition). Tests unitaires application + test SQLite dédié réussis ; recette humaine « ça fonctionne » reçue. AC : résultats corrects et états vide/erreur.
+- [x] T2.4 Statut, historique et archivage/restauration. `ApplicationStatus::is_terminal` (accepted/rejected/withdrawn), compteur « actives », bascule « Afficher les archivées », archiver/restaurer par ligne et depuis la fiche (UPDATE atomique, indépendant du statut), carte « Historique » dans la fiche. Tests domaine/sélection/SQLite réussis ; recette humaine confirmée (« bon fonctionnement »). AC : transaction, historique exact, correction possible, terminal traité.
 
 ## Phase 3 — Contacts et entretiens (P1)
-- [ ] T3.1 CRUD contacts, recherche et association N:M. AC : même contact lié à deux offres, retrait association non destructif.
-- [ ] T3.2 Entretiens multiples et interactions. AC : création/report/annulation, fuseau, historique préservé.
-- [ ] T3.3 Vue prochaines échéances et timeline. AC : tri et exclusion annulés, dernière interaction dérivée.
+- [x] T3.1 CRUD contacts, recherche et association N:M. Domaine `Contact` (validation nom/e-mail/LinkedIn), CRUD transactionnel SQLite, recherche normalisée, archivage, doublon non bloquant, liste Contacts + formulaire, carte Contacts dans la fiche (associer/retirer). Tests domaine/application/infrastructure réussis ; recette humaine « C'est bon ». AC : même contact lié à deux offres, retrait association non destructif.
+- [x] T3.2 Entretiens multiples et interactions. AC : création/report/annulation, fuseau, historique préservé. Tests domaine/application/infrastructure réussis ; recette humaine « ça fonctionne » (ajout/report/terminer/annuler + événements dans l'historique). Voir VALIDATION.md.
+- [x] T3.3 Vue prochaines échéances et timeline. AC : tri et exclusion annulés, dernière interaction dérivée. Test infrastructure + scénario piloté `--verify-interviews` (PASS) et recette humaine confirmée (alignement corrigé) ; voir VALIDATION.md.
 
 ## Phase 4 — CV (P1)
-- [ ] T4.1 Import atomique de fichiers, métadonnées, bibliothèque. AC : erreurs fichier absent/invalide, aucune traversée chemin.
-- [ ] T4.2 Versionnement, choix du CV exact, défaut catégorie. AC : une version v1 liée reste identique après v2 ; suppression référencée refusée.
-- [ ] T4.3 Ouvrir copie externe, exporter, archiver. AC : version historique préservée, cancel sélecteur sans erreur.
+- [x] T4.1 Import atomique de fichiers, métadonnées, bibliothèque. AC : erreurs fichier absent/invalide, aucune traversée chemin. Test infrastructure (import atomique, absent/invalide/traversée, cleanup) + scénario `--verify-resumes` PASS + recette humaine « ça fonctionne ». Voir VALIDATION.md.
+- [x] T4.2 Versionnement, choix du CV exact, défaut catégorie. AC : une version v1 liée reste identique après v2 ; suppression référencée refusée. Test infrastructure (v1 liée inchangée après v2, suppression référencée refusée) + recette humaine « ça fonctionne ». Voir VALIDATION.md.
+- [x] T4.3 Ouvrir copie externe, exporter, archiver. AC : version historique préservée, cancel sélecteur sans erreur. Test infrastructure (export sans toucher la version stockée, anti-écrasement, anti-traversée) + recette humaine « ça fonctionne » (copie externe, export, annulation sélecteur sans erreur). Voir VALIDATION.md.
 
 ## Phase 5 — Rappels et Windows (P1)
-- [ ] T5.1 Règles paramétrables, génération/annulation transactionnelles. AC : tests horloge fixe sur J+7, réponse, terminal, entretien reporté.
-- [ ] T5.2 Scheduler durable, leases, retry, snooze, rattrapage et déduplication. AC : tests redémarrage, concurrence, crash simulé, DST, rappels dus.
+- [x] T5.1 Règles paramétrables, génération/annulation transactionnelles. AC : tests horloge fixe sur J+7, réponse, terminal, entretien reporté. Test infrastructure PASS + onglet « Rappels » validé humainement (« je confirme ») ; voir VALIDATION.md.
+- [x] T5.2 Scheduler durable, leases, retry, snooze, rattrapage et déduplication. AC : tests redémarrage, concurrence, crash simulé, DST, rappels dus — 4 tests scheduler PASS (infrastructure 33) ; voir VALIDATION.md.
 - [ ] T5.3 UI rappels + toast réel. AC : traiter/reporter/annuler ; notification quand fenêtre masquée ; si OS bloque toast rappel reste visible.
 - [ ] T5.4 Intégrer tray, CLI, instance unique, autostart opt-in. AC : refaire checklist P0 sur produit.
 

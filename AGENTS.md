@@ -35,6 +35,7 @@ Construire Career Tracker conformément à docs/SPECIFICATION.md. Cible Windows 
 - Si une DLL de macro dans target est verrouillée (`LNK1104`), utiliser un dossier Cargo distinct tel que `--target-dir target/quality`. Ne pas terminer un processus utilisateur ni nettoyer arbitrairement son cache.
 - Pour piloter les commandes du binaire Windows GUI depuis PowerShell, attendre explicitement leur processus avec `Start-Process -Wait -PassThru` et contrôler son ExitCode. Ne pas lire le registre immédiatement après un simple appel `& exe` ni considérer un `$LASTEXITCODE` antérieur comme preuve du résultat.
 - Après une nouvelle session Windows, réinitialiser le Developer PowerShell du Visual Studio existant si `msvcrt.lib` est introuvable. Ce défaut de bibliothèques d'environnement est distinct d'une DLL de macro verrouillée ; changer de dossier target ne le corrige pas et ne justifie pas une nouvelle installation de logiciel.
+- Si le profil PowerShell enveloppe `cargo` dans une fonction et perd le séparateur `--`, appeler `Initialize-MSVC` puis `cargo.exe` directement pour Clippy ou cargo run. Ne pas modifier le profil utilisateur pour contourner ce problème.
 
 ## Definition of done
 Career Tracker est une application personnelle, locale et mono-utilisateur. Privilégier la livraison et des vérifications proportionnées ; aucun objectif chiffré de couverture.

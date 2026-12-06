@@ -3,6 +3,8 @@ use std::future::Future;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RepositoryError {
+    #[error("Cet enregistrement n’existe plus")]
+    NotFound,
     #[error("Cet enregistrement existe déjà")]
     Conflict,
     #[error("Une référence est absente ou encore utilisée")]
@@ -29,6 +31,12 @@ pub struct Company {
     pub name: Name,
     pub created_at: UtcInstant,
     pub updated_at: UtcInstant,
+    pub website: Option<String>,
+    pub careers_url: Option<String>,
+    pub sector: Option<String>,
+    pub country: Option<String>,
+    pub notes: String,
+    pub archived_at: Option<UtcInstant>,
 }
 impl Company {
     pub fn new(id: EntityId, name: Name, at: UtcInstant) -> Self {
@@ -37,6 +45,12 @@ impl Company {
             name,
             created_at: at,
             updated_at: at,
+            website: None,
+            careers_url: None,
+            sector: None,
+            country: None,
+            notes: String::new(),
+            archived_at: None,
         }
     }
 }
@@ -46,10 +60,16 @@ pub struct Category {
     pub id: EntityId,
     pub name: String,
     pub color: String,
+    pub archived_at: Option<UtcInstant>,
 }
 impl Category {
     pub fn new(id: EntityId, name: String, color: String) -> Self {
-        Self { id, name, color }
+        Self {
+            id,
+            name,
+            color,
+            archived_at: None,
+        }
     }
 }
 
@@ -81,6 +101,8 @@ pub enum ServiceError {
     Clock(#[from] ClockError),
     #[error(transparent)]
     Repository(#[from] RepositoryError),
+    #[error(transparent)]
+    Document(#[from] crate::manage_resumes::DocumentError),
 }
 
 pub struct CompanyService<R, C> {

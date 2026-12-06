@@ -1,4 +1,4 @@
-use crate::{CivilDate, EntityId, Name, UtcInstant, ValidationError};
+use crate::{ApplicationFields, CivilDate, EntityId, Name, UtcInstant, ValidationError};
 use std::{fmt, str::FromStr};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -14,6 +14,10 @@ pub enum ApplicationStatus {
     Withdrawn,
 }
 impl ApplicationStatus {
+    /// Terminal states close the active follow-up; archiving stays independent of the status.
+    pub fn is_terminal(self) -> bool {
+        matches!(self, Self::Accepted | Self::Rejected | Self::Withdrawn)
+    }
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Saved => "saved",
@@ -56,6 +60,7 @@ pub struct ApplicationDraft {
     title: Name,
     status: ApplicationStatus,
     applied_date: Option<CivilDate>,
+    fields: ApplicationFields,
 }
 impl ApplicationDraft {
     pub fn new(
@@ -66,9 +71,11 @@ impl ApplicationDraft {
         Ok(Self {
             company_id,
             category_id,
-            title: Name::new(title)?,
+            title: Name::new(title)
+                .map_err(|error| ValidationError::new("title", error.message()))?,
             status: ApplicationStatus::Saved,
             applied_date: None,
+            fields: ApplicationFields::default(),
         })
     }
     /// Corrections are allowed in either direction; a sent state needs a civil date.
@@ -93,6 +100,13 @@ impl ApplicationDraft {
     }
     pub fn company_id(&self) -> EntityId {
         self.company_id
+    }
+    pub fn with_fields(mut self, fields: ApplicationFields) -> Result<Self, ValidationError> {
+        self.fields = fields.validated()?;
+        Ok(self)
+    }
+    pub fn fields(&self) -> &ApplicationFields {
+        &self.fields
     }
     pub fn category_id(&self) -> EntityId {
         self.category_id
@@ -166,6 +180,11 @@ mod tests {
                 .is_err()
         );
         assert!("to_follow_up".parse::<ApplicationStatus>().is_err());
+        assert!(ApplicationStatus::Accepted.is_terminal());
+        assert!(ApplicationStatus::Rejected.is_terminal());
+        assert!(ApplicationStatus::Withdrawn.is_terminal());
+        assert!(!ApplicationStatus::Interviewing.is_terminal());
+        assert!(!ApplicationStatus::Saved.is_terminal());
         assert_eq!(
             draft
                 .clone()

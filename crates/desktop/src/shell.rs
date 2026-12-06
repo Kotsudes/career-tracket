@@ -1,22 +1,30 @@
 //! Owns shell navigation, page input state and the async bootstrap presentation.
-mod components;
+pub(crate) mod components;
 mod route;
 mod verification;
 use crate::{
     app::{Options, Services, Snapshot},
+    application_details::{ApplicationDetails, CloseDetails, DetailsChanged},
+    applications::{ApplicationList, ApplicationsChanged, EditApplication, ShowApplication},
+    catalog::{CatalogChanged, CatalogView},
+    contacts::{ContactsChanged, ContactsView},
+    draft::{DraftCanceled, DraftSaved, DraftView, ManageCatalog},
+    interviews::{InterviewsChanged, InterviewsView, OpenApplication},
     metrics,
+    reminders::{ReminderRulesChanged, ReminderRulesView, RemindersChanged, RemindersView},
+    resumes::{ResumesChanged, ResumesView},
     theme::AppearanceChoice,
 };
-use career_application::Appearance;
-use components::{EmptyState, Navigation, empty_table};
+use career_application::{Appearance, NotificationService};
+use components::{EmptyState, Navigation};
 use gpui_kit::component::{
-    ActiveTheme, Collapsible, Disableable, Selectable, StyledExt,
+    ActiveTheme, Collapsible, Disableable, Selectable, StyledExt, WindowExt,
     button::{Button, ButtonVariants},
     form::{Field, Form},
-    input::{Input, InputState},
     scroll::ScrollableElement,
     sidebar::Sidebar,
     spinner::Spinner,
+    tab::{Tab, TabBar},
 };
 use gpui_kit::{
     AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement, KeyBinding,
@@ -26,7 +34,18 @@ use gpui_kit::{
 use route::Route;
 use std::{rc::Rc, sync::Arc};
 
-gpui_kit::actions!(workspace, [Quit, Refresh, NextSection, PreviousSection]);
+gpui_kit::actions!(
+    workspace,
+    [
+        Quit,
+        Refresh,
+        NextSection,
+        PreviousSection,
+        OpenSettings,
+        NewApplication,
+        SaveApplication
+    ]
+);
 enum LoadState {
     Loading,
     Ready(Snapshot),
@@ -41,13 +60,33 @@ struct AppShell {
     services: Arc<Services>,
     runtime: tokio::runtime::Handle,
     focus: FocusHandle,
-    search: Entity<InputState>,
+    catalog: Entity<CatalogView>,
+    settings_tab: usize,
+    reminder_rules: Entity<ReminderRulesView>,
+    reminders: Entity<RemindersView>,
+    draft: Option<Entity<DraftView>>,
+    appearance_focus: FocusHandle,
+    _catalog_subscription: Subscription,
+    _reminder_rules_subscription: Subscription,
+    _reminders_subscriptions: Vec<Subscription>,
+    applications: Entity<ApplicationList>,
+    contacts: Entity<ContactsView>,
+    interviews: Entity<InterviewsView>,
+    resumes: Entity<ResumesView>,
+    details: Option<Entity<ApplicationDetails>>,
+    _application_subscriptions: Vec<Subscription>,
+    _contacts_subscription: Subscription,
+    _interviews_subscriptions: Vec<Subscription>,
+    _resumes_subscription: Subscription,
+    _details_subscriptions: Vec<Subscription>,
+    _draft_subscriptions: Vec<Subscription>,
     _appearance_subscription: Subscription,
 }
 impl AppShell {
     fn new(
         services: Arc<Services>,
         runtime: tokio::runtime::Handle,
+        delivered: tokio::sync::mpsc::UnboundedReceiver<career_domain::Reminder>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -57,7 +96,113 @@ impl AppShell {
                 cx.notify();
             }
         });
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Entreprise ou poste…"));
+        let catalog = cx.new(|cx| CatalogView::new(services.clone(), runtime.clone(), window, cx));
+        let catalog_subscription = cx.subscribe_in(
+            &catalog,
+            window,
+            |this, _, _: &CatalogChanged, window, cx| {
+                this.message = None;
+                if let Some(draft) = &this.draft {
+                    draft.update(cx, |draft, cx| draft.refresh_choices(window, cx));
+                }
+                this.applications
+                    .update(cx, |list, cx| list.refresh_choices(window, cx));
+                cx.notify();
+            },
+        );
+        let reminder_rules =
+            cx.new(|cx| ReminderRulesView::new(services.clone(), runtime.clone(), window, cx));
+        let reminder_rules_subscription = cx
+            .subscribe(&reminder_rules, |this, _, _: &ReminderRulesChanged, cx| {
+                this.refresh(cx)
+            });
+        let reminders =
+            cx.new(|cx| RemindersView::new(services.clone(), runtime.clone(), window, cx));
+        let reminders_subscriptions = vec![
+            cx.subscribe(&reminders, |this, _, _: &RemindersChanged, cx| {
+                this.refresh(cx)
+            }),
+            cx.subscribe_in(
+                &reminders,
+                window,
+                |this, _, event: &OpenApplication, window, cx| {
+                    this.open_details(event.0, window, cx)
+                },
+            ),
+        ];
+        // Delivered reminders: refresh the list and toast when the window is not active.
+        // If the OS blocks the toast, the reminder stays visible in the Rappels list.
+        {
+            let reminders_view = reminders.downgrade();
+            cx.spawn(async move |_this, cx| {
+                let mut delivered = delivered;
+                while let Some(reminder) = delivered.recv().await {
+                    let _ = cx.update(|cx| {
+                        let Some(window) = cx.windows().into_iter().next() else {
+                            return;
+                        };
+                        let _ = window.update(cx, |_, window, cx| {
+                            if !window.is_window_active() {
+                                let _ = career_infrastructure::windows_poc::WindowsNotification
+                                    .show("Career Tracker — Rappel", &reminder.title);
+                            }
+                            if let Some(view) = reminders_view.upgrade() {
+                                view.update(cx, |view, cx| view.refresh(window, cx));
+                            }
+                        });
+                    });
+                }
+            })
+            .detach();
+        }
+        let weak = cx.entity().downgrade();
+        let applications =
+            cx.new(|cx| ApplicationList::new(services.clone(), runtime.clone(), window, cx));
+        let application_subscriptions = vec![
+            cx.subscribe_in(
+                &applications,
+                window,
+                |this, _, event: &EditApplication, window, cx| {
+                    this.open_editor(Some(event.0.clone()), window, cx)
+                },
+            ),
+            cx.subscribe_in(
+                &applications,
+                window,
+                |this, _, event: &ShowApplication, window, cx| {
+                    this.open_details(event.0.application.id(), window, cx)
+                },
+            ),
+            cx.subscribe(&applications, |this, _, _: &ApplicationsChanged, cx| {
+                this.refresh(cx)
+            }),
+        ];
+        let contacts =
+            cx.new(|cx| ContactsView::new(services.clone(), runtime.clone(), window, cx));
+        let contacts_subscription = cx.subscribe(&contacts, |this, _, _: &ContactsChanged, cx| {
+            this.refresh(cx)
+        });
+        let resumes = cx.new(|cx| ResumesView::new(services.clone(), runtime.clone(), window, cx));
+        let resumes_subscription =
+            cx.subscribe(&resumes, |this, _, _: &ResumesChanged, cx| this.refresh(cx));
+        let interviews =
+            cx.new(|cx| InterviewsView::new(services.clone(), runtime.clone(), window, cx));
+        let interviews_subscriptions = vec![
+            cx.subscribe(&interviews, |this, _, _: &InterviewsChanged, cx| {
+                this.refresh(cx)
+            }),
+            cx.subscribe_in(
+                &interviews,
+                window,
+                |this, _, event: &OpenApplication, window, cx| {
+                    this.open_details(event.0, window, cx)
+                },
+            ),
+        ];
+        window.on_window_should_close(cx, move |window, cx| {
+            weak.update(cx, |this, cx| this.before_close(window, cx))
+                .unwrap_or(true)
+        });
         let mut this = Self {
             route: Route::Dashboard,
             state: LoadState::Failed,
@@ -67,7 +212,26 @@ impl AppShell {
             services,
             runtime,
             focus: cx.focus_handle(),
-            search,
+            catalog,
+            settings_tab: 0,
+            reminder_rules,
+            reminders,
+            _reminder_rules_subscription: reminder_rules_subscription,
+            _reminders_subscriptions: reminders_subscriptions,
+            draft: None,
+            appearance_focus: cx.focus_handle().tab_stop(true),
+            _catalog_subscription: catalog_subscription,
+            applications,
+            contacts,
+            interviews,
+            resumes,
+            details: None,
+            _application_subscriptions: application_subscriptions,
+            _contacts_subscription: contacts_subscription,
+            _interviews_subscriptions: interviews_subscriptions,
+            _resumes_subscription: resumes_subscription,
+            _details_subscriptions: Vec::new(),
+            _draft_subscriptions: Vec::new(),
             _appearance_subscription: subscription,
         };
         this.appearance.apply(cx);
@@ -147,7 +311,251 @@ impl AppShell {
         self.route = route;
         cx.notify();
     }
-    fn render_settings(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn is_dirty(&self, cx: &gpui_kit::App) -> bool {
+        self.catalog.read(cx).is_dirty()
+            || self.contacts.read(cx).is_dirty(cx)
+            || self.resumes.read(cx).is_dirty(cx)
+            || self
+                .draft
+                .as_ref()
+                .is_some_and(|draft| draft.read(cx).is_dirty(cx))
+    }
+    fn is_busy(&self, cx: &gpui_kit::App) -> bool {
+        self.saving
+            || self.applications.read(cx).is_busy()
+            || self.contacts.read(cx).is_busy(cx)
+            || self.interviews.read(cx).is_busy()
+            || self.resumes.read(cx).is_busy(cx)
+            || self.catalog.read(cx).is_busy()
+            || self.reminder_rules.read(cx).is_busy()
+            || self.reminders.read(cx).is_busy()
+            || self
+                .details
+                .as_ref()
+                .is_some_and(|details| details.read(cx).is_busy(cx))
+            || self
+                .draft
+                .as_ref()
+                .is_some_and(|draft| draft.read(cx).is_busy())
+    }
+    fn before_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if window.has_active_dialog(cx) {
+            return false;
+        }
+        if self.is_busy(cx) {
+            self.message = Some("Enregistrement en cours. Patientez avant de quitter.");
+            cx.notify();
+            return false;
+        }
+        if !self.is_dirty(cx) {
+            return true;
+        }
+        window.open_alert_dialog(cx, |dialog, _, _| {
+            dialog
+                .confirm()
+                .title("Quitter sans enregistrer ?")
+                .description("Les modifications non enregistrées seront perdues.")
+                .ok_text("Quitter")
+                .cancel_text("Continuer la saisie")
+                .on_ok(|_, _, cx| {
+                    cx.quit();
+                    true
+                })
+        });
+        false
+    }
+    fn new_application(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_editor(None, window, cx);
+    }
+    fn open_editor(
+        &mut self,
+        before: Option<career_domain::Application>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !matches!(self.state, LoadState::Ready(_)) {
+            return;
+        }
+        self.route = Route::Applications;
+        if self.draft.is_some() && before.is_some() {
+            self.message = Some(
+                "Un formulaire est déjà ouvert. Enregistrez-le ou annulez-le avant d’ouvrir une autre candidature.",
+            );
+        }
+        if self.draft.is_none() {
+            let draft = cx.new(|cx| {
+                DraftView::new(
+                    self.services.clone(),
+                    self.runtime.clone(),
+                    before,
+                    window,
+                    cx,
+                )
+            });
+            self._draft_subscriptions = vec![
+                cx.subscribe_in(&draft, window, |this, _, _: &DraftSaved, _, cx| {
+                    this.draft = None;
+                    this._draft_subscriptions.clear();
+                    this.details = None;
+                    this._details_subscriptions.clear();
+                    this.message = None;
+                    this.applications.update(cx, |list, cx| list.refresh(cx));
+                    this.refresh(cx);
+                }),
+                cx.subscribe_in(&draft, window, |this, _, _: &DraftCanceled, window, cx| {
+                    this.cancel_draft(window, cx)
+                }),
+                cx.subscribe_in(&draft, window, |this, _, _: &ManageCatalog, _, cx| {
+                    this.route = Route::Settings;
+                    this.settings_tab = 1;
+                    cx.notify();
+                }),
+            ];
+            self.draft = Some(draft);
+        }
+        cx.notify();
+    }
+    fn open_details(
+        &mut self,
+        id: career_domain::EntityId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !matches!(self.state, LoadState::Ready(_)) {
+            return;
+        }
+        self.route = Route::Applications;
+        if self.draft.is_some() {
+            self.message = Some(
+                "Un formulaire est déjà ouvert. Enregistrez-le ou annulez-le avant d’ouvrir la fiche.",
+            );
+            cx.notify();
+            return;
+        }
+        let details = cx.new(|cx| {
+            ApplicationDetails::new(self.services.clone(), self.runtime.clone(), id, window, cx)
+        });
+        self._details_subscriptions = vec![
+            cx.subscribe_in(&details, window, |this, _, _: &CloseDetails, _, cx| {
+                this.details = None;
+                this._details_subscriptions.clear();
+                cx.notify();
+            }),
+            cx.subscribe_in(
+                &details,
+                window,
+                |this, _, event: &EditApplication, window, cx| {
+                    this.open_editor(Some(event.0.clone()), window, cx)
+                },
+            ),
+            cx.subscribe(&details, |this, _, _: &DetailsChanged, cx| {
+                this.applications.update(cx, |list, cx| list.refresh(cx));
+                this.interviews.update(cx, |view, cx| view.refresh(cx));
+                this.refresh(cx);
+            }),
+        ];
+        self.details = Some(details);
+        cx.notify();
+    }
+    fn cancel_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self
+            .draft
+            .as_ref()
+            .is_some_and(|draft| draft.read(cx).is_dirty(cx))
+        {
+            self.draft = None;
+            self._draft_subscriptions.clear();
+            cx.notify();
+            return;
+        }
+        let weak = cx.entity().downgrade();
+        window.open_alert_dialog(cx, move |dialog, _, _| {
+            let weak = weak.clone();
+            dialog
+                .confirm()
+                .title("Abandonner ce brouillon ?")
+                .description("La candidature ne sera pas enregistrée.")
+                .ok_text("Abandonner")
+                .cancel_text("Continuer la saisie")
+                .on_ok(move |_, _, cx| {
+                    let _ = weak.update(cx, |this, cx| {
+                        this.draft = None;
+                        this._draft_subscriptions.clear();
+                        cx.notify();
+                    });
+                    true
+                })
+        });
+    }
+    fn refresh_visible(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.route == Route::Settings && self.settings_tab == 1 {
+            self.catalog
+                .update(cx, |catalog, cx| catalog.refresh(window, cx));
+        } else if self.route == Route::Settings && self.settings_tab == 2 {
+            self.reminder_rules
+                .update(cx, |view, cx| view.refresh(window, cx));
+        } else if self.route == Route::Applications && self.draft.is_some() {
+            if let Some(draft) = &self.draft {
+                draft.update(cx, |draft, cx| draft.refresh_choices(window, cx));
+            }
+        } else {
+            if self.route == Route::Applications {
+                self.applications.update(cx, |list, cx| list.refresh(cx));
+                if let Some(details) = &self.details {
+                    details.update(cx, |details, cx| details.reload(window, cx));
+                }
+            } else if self.route == Route::Contacts {
+                self.contacts.update(cx, |list, cx| list.refresh(cx));
+            } else if self.route == Route::Interviews {
+                self.interviews.update(cx, |view, cx| view.refresh(cx));
+            } else if self.route == Route::Resumes {
+                self.resumes.update(cx, |view, cx| view.refresh(window, cx));
+            } else if self.route == Route::Reminders {
+                self.reminders
+                    .update(cx, |view, cx| view.refresh(window, cx));
+            }
+            self.refresh(cx);
+        }
+    }
+    fn render_settings(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let tabs = TabBar::new("settings-tabs")
+            .selected_index(self.settings_tab)
+            .child(Tab::new().label("Apparence"))
+            .child(Tab::new().label("Données"))
+            .child(Tab::new().label("Rappels"))
+            .on_click(cx.listener(|this, ix: &usize, _, cx| {
+                this.settings_tab = *ix;
+                cx.notify();
+            }));
+        if self.settings_tab == 2 {
+            return div()
+                .flex()
+                .flex_col()
+                .gap_4()
+                .child(tabs)
+                .child(self.reminder_rules.clone())
+                .into_any_element();
+        }
+        if self.settings_tab == 1 {
+            return div()
+                .flex()
+                .flex_col()
+                .gap_4()
+                .child(tabs)
+                .when(self.draft.is_some(), |this| {
+                    this.child(
+                        Button::new("return-to-draft")
+                            .label("Revenir à la candidature")
+                            .on_click(
+                                cx.listener(|this, _, _, cx| {
+                                    this.navigate(Route::Applications, cx)
+                                }),
+                            ),
+                    )
+                })
+                .child(self.catalog.clone())
+                .into_any_element();
+        }
         let choices = div().flex().flex_wrap().gap_2().children(
             [
                 AppearanceChoice::Light,
@@ -162,15 +570,26 @@ impl AppShell {
                     AppearanceChoice::System => "theme-system",
                 })
                 .label(choice.label())
+                .when(choice == AppearanceChoice::Light, |button| {
+                    button.track_focus(&self.appearance_focus)
+                })
                 .selected(self.appearance == choice)
                 .disabled(self.saving)
                 .h(rems(metrics::CONTROL_HEIGHT))
                 .on_click(cx.listener(move |this, _, _, cx| this.choose_appearance(choice, cx)))
             }),
         );
-        Form::new()
-            .child(Field::new().label("Thème").child(choices))
-            .child(Field::new().label("Langue").child("Français"))
+        div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .child(tabs)
+            .child(
+                Form::new()
+                    .child(Field::new().label("Thème").child(choices))
+                    .child(Field::new().label("Langue").child("Français")),
+            )
+            .into_any_element()
     }
     fn render_content(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         match &self.state {
@@ -205,6 +624,31 @@ impl AppShell {
         if self.route == Route::Settings {
             return self.render_settings(cx).into_any_element();
         }
+        if self.route == Route::Applications
+            && let Some(draft) = &self.draft
+        {
+            return draft.clone().into_any_element();
+        }
+        if self.route == Route::Applications
+            && let Some(details) = &self.details
+        {
+            return details.clone().into_any_element();
+        }
+        if self.route == Route::Applications {
+            return self.applications.clone().into_any_element();
+        }
+        if self.route == Route::Contacts {
+            return self.contacts.clone().into_any_element();
+        }
+        if self.route == Route::Interviews {
+            return self.interviews.clone().into_any_element();
+        }
+        if self.route == Route::Resumes {
+            return self.resumes.clone().into_any_element();
+        }
+        if self.route == Route::Reminders {
+            return self.reminders.clone().into_any_element();
+        }
         let LoadState::Ready(snapshot) = &self.state else {
             return div().into_any_element();
         };
@@ -234,19 +678,6 @@ impl AppShell {
             format!("{count} éléments enregistrés")
         };
         let empty = EmptyState::new(title, self.route.description());
-        if self.route == Route::Applications {
-            return div()
-                .flex()
-                .flex_col()
-                .gap_4()
-                .child(Input::new(&self.search).disabled(true))
-                .child(empty_table(
-                    "Candidatures",
-                    &["Entreprise", "Poste", "Contrat", "Date", "Statut"],
-                    empty,
-                ))
-                .into_any_element();
-        }
         empty.into_any_element()
     }
 }
@@ -290,7 +721,21 @@ impl Render for AppShell {
                         div()
                             .text_size(rems(metrics::PAGE_TITLE))
                             .font_semibold()
-                            .child(self.route.title()),
+                            .child(
+                                if self.route == Route::Applications && self.draft.is_some() {
+                                    if self
+                                        .draft
+                                        .as_ref()
+                                        .is_some_and(|draft| draft.read(cx).is_editing())
+                                    {
+                                        "Modifier la candidature"
+                                    } else {
+                                        "Nouvelle candidature"
+                                    }
+                                } else {
+                                    self.route.title()
+                                },
+                            ),
                     )
                     .child(
                         div()
@@ -298,12 +743,44 @@ impl Render for AppShell {
                             .child(self.route.description()),
                     ),
             )
+            .when(
+                (matches!(self.route, Route::Applications | Route::Dashboard)
+                    && self.draft.is_none()
+                    && !(self.route == Route::Applications && self.details.is_some()))
+                    || (self.route == Route::Contacts && self.contacts.read(cx).editor_is_none()),
+                |this| {
+                    let (id, label, action): (
+                        &'static str,
+                        &'static str,
+                        fn(&mut Self, &mut Window, &mut Context<Self>),
+                    ) = if self.route == Route::Contacts {
+                        ("new-contact", "Nouveau contact", |this, window, cx| {
+                            this.contacts
+                                .update(cx, |list, cx| list.open_editor(None, window, cx))
+                        })
+                    } else {
+                        (
+                            "new-application",
+                            "Nouvelle candidature",
+                            |this, window, cx| this.new_application(window, cx),
+                        )
+                    };
+                    this.child(
+                        Button::new(id)
+                            .label(label)
+                            .disabled(!matches!(self.state, LoadState::Ready(_)))
+                            .on_click(
+                                cx.listener(move |this, _, window, cx| action(this, window, cx)),
+                            ),
+                    )
+                },
+            )
             .child(
                 Button::new("refresh")
                     .ghost()
                     .label("Actualiser")
                     .disabled(matches!(self.state, LoadState::Loading) || self.saving)
-                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.refresh_visible(window, cx))),
             );
         let content = div()
             .flex()
@@ -329,7 +806,32 @@ impl Render for AppShell {
             .text_color(cx.theme().foreground)
             .key_context("Workspace")
             .track_focus(&self.focus)
-            .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
+            .on_action(
+                cx.listener(|this, _: &Refresh, window, cx| this.refresh_visible(window, cx)),
+            )
+            .on_action(cx.listener(|this, _: &Quit, window, cx| {
+                if this.before_close(window, cx) {
+                    cx.quit();
+                }
+            }))
+            .on_action(
+                cx.listener(|this, _: &NewApplication, window, cx| {
+                    this.new_application(window, cx)
+                }),
+            )
+            .on_action(cx.listener(|this, _: &SaveApplication, window, cx| {
+                if this.route == Route::Applications {
+                    if let Some(draft) = &this.draft {
+                        draft.update(cx, |draft, cx| draft.save(window, cx));
+                    }
+                }
+            }))
+            .on_action(cx.listener(|this, _: &OpenSettings, window, cx| {
+                this.route = Route::Settings;
+                this.settings_tab = 0;
+                this.appearance_focus.focus(window, cx);
+                cx.notify();
+            }))
             .on_action(
                 cx.listener(|this, _: &NextSection, _, cx| {
                     this.navigate(this.route.next(false), cx)
@@ -356,6 +858,7 @@ pub(crate) fn run(
     services: Arc<Services>,
     runtime: tokio::runtime::Handle,
     options: Options,
+    delivered: tokio::sync::mpsc::UnboundedReceiver<career_domain::Reminder>,
 ) -> anyhow::Result<()> {
     let (errors, receiver) = std::sync::mpsc::channel::<String>();
     gpui_kit::application()
@@ -367,8 +870,10 @@ pub(crate) fn run(
                 KeyBinding::new("f5", Refresh, Some("Workspace")),
                 KeyBinding::new("ctrl-tab", NextSection, Some("Workspace")),
                 KeyBinding::new("ctrl-shift-tab", PreviousSection, Some("Workspace")),
+                KeyBinding::new("ctrl-,", OpenSettings, Some("Workspace")),
+                KeyBinding::new("ctrl-n", NewApplication, Some("Workspace")),
+                KeyBinding::new("ctrl-s", SaveApplication, Some("Workspace")),
             ]);
-            cx.on_action(|_: &Quit, cx| cx.quit());
             // Physical pixels here define the native Windows boundary, not content spacing.
             let window_options = WindowOptions {
                 titlebar: Some(TitlebarOptions {
@@ -384,11 +889,15 @@ pub(crate) fn run(
                 ..Default::default()
             };
             match gpui_kit::open_window(window_options, cx, move |window, cx| {
-                cx.new(|cx| AppShell::new(services, runtime, window, cx))
+                cx.new(|cx| AppShell::new(services, runtime, delivered, window, cx))
             }) {
                 Ok((window, view)) => {
                     if options.verify_shell {
                         verification::start(window, view, options.expect_load_error, errors, cx);
+                    } else if options.verify_interviews {
+                        verification::start_interviews(window, view, errors, cx);
+                    } else if options.verify_resumes {
+                        verification::start_resumes(window, view, errors, cx);
                     }
                 }
                 Err(error) => {

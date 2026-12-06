@@ -44,7 +44,7 @@ Après validation de phase 0 :
 - `docs/VALIDATION.md` : registre initial des preuves et décisions.
 - `docs/design/` : design system et treize maquettes SVG officielles ; [analyse et correspondance avec la roadmap](docs/design/IMPLEMENTATION_NOTES.md).
 
-La phase 0 est validée : contrôles locaux, retours humains et [CI Windows distante réussie](https://github.com/Kotsudes/career-tracket/actions/runs/47650581150). La phase 1 développe les fondations métier et le shell, avec une recette humaine distincte avant clôture. Narrateur reste écarté à la demande de l'utilisateur. Voir [VALIDATION.md](docs/VALIDATION.md) pour les preuves et limites, et [PHASE-1.md](docs/PHASE-1.md) pour les nouvelles manipulations reproductibles.
+Les phases 0 et 1 sont validées : contrôles locaux, retours humains et CI Windows distante. La phase 2 développe les candidatures ; catalogue et formulaire sont validés ; recherche, filtres et fiche détaillée suivent. Narrateur reste écarté à la demande de l'utilisateur. Voir [VALIDATION.md](docs/VALIDATION.md) pour les preuves et limites, et [PHASE-1.md](docs/PHASE-1.md) pour la recette du shell.
 
 ## Exécuter le produit en développement
 
@@ -53,7 +53,7 @@ cargo.exe build --workspace --locked
 cargo.exe run -p career-desktop --bin career-tracker --locked -- --data-dir "./target/produit-local"
 ```
 
-Sans `--data-dir`, le produit utilise le dossier connu LocalAppData puis `CareerTracker`. La racine contient `data/career-tracker.sqlite`, les CV et les autres sous-dossiers décrits dans la spécification. Le POC et le produit refusent mutuellement leurs dossiers, y compris les sous-dossiers marqués. Le produit propose le shell de navigation et le thème persistant ; les vues métier seront complétées suivant la roadmap. Pour l'instant X et Ctrl+Q quittent le produit ; l'intégration tray du produit appartient à T5.4. Le POC conserve son comportement déjà validé.
+Sans `--data-dir`, le produit utilise le dossier connu LocalAppData puis `CareerTracker`. La racine contient `data/career-tracker.sqlite`, les CV et les autres sous-dossiers décrits dans la spécification. Le POC et le produit refusent mutuellement leurs dossiers, y compris les sous-dossiers marqués. Le produit propose la navigation et le thème persistant, les entreprises/catégories dans Paramètres > Données, ainsi que la création/modification/suppression des candidatures. Ctrl+N ouvre le formulaire, Ctrl+S enregistre, F5 actualise. Recherche avancée, fiche détaillée et choix du CV restent aux tâches suivantes. Pour l'instant X et Ctrl+Q quittent le produit, avec confirmation en cas de saisie non enregistrée ; l'intégration tray du produit appartient à T5.4. Le POC conserve son comportement déjà validé.
 
 ## Exécuter les POC
 
@@ -61,7 +61,7 @@ Depuis la racine dans PowerShell Windows, avec les prérequis ci-dessus déjà i
 
 ```powershell
 cargo build --workspace --locked
-cargo run -p career-desktop --bin career-tracker-poc --locked -- --data-dir "./poc-data avec espaces"
+cargo.exe run -p career-desktop --bin career-tracker-poc --locked -- --data-dir "./poc-data avec espaces"
 ```
 
 Le compteur, les tâches Tokio (succès/erreur), le thème et le menu tray sont des outils de validation, pas des fonctionnalités métier. Fermer la fenêtre conserve le processus ; choisir **Quitter** dans le menu tray ou **Ctrl+Q** dans la fenêtre. `--background` démarre sans fenêtre. Un deuxième lancement demande l'affichage à l'instance active ; `--new-application` transmet une commande POC sans créer de candidature.
@@ -69,8 +69,8 @@ Le compteur, les tâches Tokio (succès/erreur), le thème et le menu tray sont 
 Les boutons Clair/Sombre/Système sélectionnent une palette centralisée issue du design system. Le choix système est réévalué lors des changements d'apparence et de la recréation de fenêtre. La surface POC défile verticalement si nécessaire ; elle n'est pas le shell produit et ne charge aucune donnée fictive des maquettes.
 
 ```powershell
-cargo run -p career-desktop --bin career-tracker-poc --locked -- --self-check --data-dir "./poc-data avec espaces"
-cargo run -p career-desktop --bin career-tracker-poc --locked -- --autostart-preview
+cargo.exe run -p career-desktop --bin career-tracker-poc --locked -- --self-check --data-dir "./poc-data avec espaces"
+cargo.exe run -p career-desktop --bin career-tracker-poc --locked -- --autostart-preview
 ```
 
 `--self-check` vérifie la persistance hors GUI et quitte. `--autostart-preview` imprime la commande quotée sans accès au registre. Sans `--data-dir`, le POC utilise uniquement `phase0-data` à côté de son exécutable ; il n'accède pas au futur stockage de production. `--reminder` programme un seul rappel persistant à +10 s par dossier, avec l'identité toast `CareerTracker.Phase0` ; voir la recette installée avant de conclure à son affichage. `--smoke-seconds 3` termine automatiquement le POC pour une vérification de démarrage, sans valider les interactions.
