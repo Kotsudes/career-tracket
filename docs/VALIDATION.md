@@ -2,7 +2,7 @@
 
 ## État courant — 2026-12-06
 
-**Gate phase 0 : NON VALIDÉE. Phase 1 non commencée.** P0.1 à P0.6 validés par les preuves automatiques et les retours humains successifs, dont la confirmation globale du cycle de vie, des DPI et des notifications. Narrateur non exécuté, écarté explicitement à la demande de l'utilisateur. CI Windows distante encore non validée (P0.7). L'utilisateur a autorisé le push vers le remote désormais configuré `https://github.com/Kotsudes/career-tracket.git` ; premier envoi en préparation. [Manipulations exactes](POC-WINDOWS.md) et [versions/API/licences](DEPENDENCIES.md).
+**Gate phase 0 : NON VALIDÉE. Phase 1 non commencée.** P0.1 à P0.6 validés par les preuves automatiques et les retours humains successifs, dont la confirmation globale du cycle de vie, des DPI et des notifications. Narrateur non exécuté, écarté explicitement à la demande de l'utilisateur. Push autorisé et réussi vers `https://github.com/Kotsudes/career-tracket.git`. Première CI Windows distante en échec au checkout, avant tout contrôle Rust ; correction du format Git en cours (P0.7). [Manipulations exactes](POC-WINDOWS.md) et [versions/API/licences](DEPENDENCIES.md).
 
 ### Environnement réellement observé
 
@@ -139,6 +139,14 @@ Workflow `.github/workflows/windows.yml` préparé : toolchain exacte, fmt/clipp
 L'utilisateur confirme : « le cycle de vie fonctionne, le DPI aussi, les notifications aussi », en réponse à la liste restante (DPI, cycle de vie, reprise après veille/identité/Ne pas déranger). Cette déclaration est retenue comme validation humaine globale de ces catégories, avec les preuves automatiques déjà établies ; P0.2/P0.4/P0.5 sont clôturés. Aucun relevé précis d'échelle, libellé de toast, horaire de veille ou journal détaillé d'Explorer/session n'est fourni : ne pas en inventer et ne pas présenter ces observations comme des tests exécutés par l'agent. L'identité technique du raccourci et de l'adaptateur reste vérifiée séparément. Narrateur reste non testé et écarté à la demande de l'utilisateur.
 
 Les statuts partiels et attentes des sections précédentes décrivent la chronologie avant ce retour ; cet état courant les remplace. La CI hébergée reste non exécutée : aucun remote Git configuré. Le workflow prévoit fmt, Clippy, tests, builds debug/release sur un runner Windows avec le toolchain épinglé. Aucun code modifié, aucun test Rust relancé, aucun commit ni push pour cette consignation. La gate P0.7 reste ouverte et la phase 1 n'est pas commencée.
+
+## Premier push et première CI — 2026-12-06
+
+Push explicitement autorisé. Le remote configuré est `Kotsudes/career-tracket` (orthographe du dépôt conservée), branche main, initialement vide. 53 fichiers inclus : sources, manifests, Cargo.lock, documentation, treize SVG synthétiques, scripts POC, licence et workflow. Les skills installés et leurs jonctions locales sont exclus ; skills-lock.json conserve leur provenance épinglée. Les données, binaires et logs restent exclus sous target.
+
+Premier commit local SHA-1 `ed1072675030e78d806cfcbfe9dfced2c26c419b` : push refusé par le protocole distant annonçant object-format=sha256. Diagnostic initial inversé, corrigé après lecture des capacités réelles. Export/import Git vers une copie SHA-256 isolée, vérification des contenus committés des 53 fichiers via hash-object, sans confondre les fins de ligne des checkouts Windows. Push du commit converti `10a251cc976d8b65da1a5209e265b454b5e6d70e7284260baa6ff14804979515` réussi. Git local aligné sur SHA-256, main suit origin/main ; état propre confirmé après rafraîchissement de l'index. Le déplacement initial a conservé le contenu original mais échoué sur le dossier masqué vide ; celui-ci a ensuite reçu une copie du Git converti vérifié. Sauvegarde SHA-1 complète conservée sous `target/git-conversion-a7a4b6b90def4fc69ea31d7d509c772a/original-sha1.git`.
+
+[Première CI Windows](https://github.com/Kotsudes/career-tracket/actions/runs/47650308898) réellement exécutée : échec du checkout avec Git 2.56.1, initialisation SHA-1 et fetch refusant le commit SHA-256. Toolchain, fmt, Clippy, tests et builds distants tous **skipped**, donc non validés. Correction minimale : `GIT_DEFAULT_HASH=sha256` sur le checkout officiel épinglé, afin d'initialiser le format attendu. Réexécution nécessaire ; aucune réussite distante anticipée, aucune phase 1 commencée.
 
 ## Licence du projet — 2026-12-06
 

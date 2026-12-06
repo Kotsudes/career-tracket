@@ -11,7 +11,7 @@ Cocher uniquement après critères d'acceptation réellement vérifiés. Reporte
 - [x] P0.6 Autostart. AC : lancement à l'ouverture de session confirmé humainement, désactivation/nettoyage vérifiés, absence de lancement à la connexion suivante confirmée humainement.
 - [ ] P0.7 Gate. AC : fmt/clippy/tests/build et preuves Windows ; aucun test manuel requis en attente.
 
-État au 2026-12-06 : P0.1 à P0.6 validés avec les preuves automatiques et les retours humains, dont la confirmation globale du cycle de vie, des DPI et des notifications. Narrateur non exécuté, écarté à la demande de l'utilisateur. P0.7 reste ouverte : CI Windows préparée, non exécutée à distance. Les preuves et limites sont dans [VALIDATION.md](VALIDATION.md) et les manipulations dans [POC-WINDOWS.md](POC-WINDOWS.md). Phase 1 non commencée.
+État au 2026-12-06 : P0.1 à P0.6 validés avec les preuves automatiques et les retours humains, dont la confirmation globale du cycle de vie, des DPI et des notifications. Narrateur non exécuté, écarté à la demande de l'utilisateur. P0.7 reste ouverte : push autorisé et réussi, première CI Windows échouée au checkout SHA-256, correction du workflow en cours. Les preuves et limites sont dans [VALIDATION.md](VALIDATION.md) et les manipulations dans [POC-WINDOWS.md](POC-WINDOWS.md). Phase 1 non commencée.
 
 Avancement indépendant de la gate :
 
