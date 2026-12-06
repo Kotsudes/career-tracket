@@ -1,0 +1,2 @@
+# SQLx migration checksums must be identical across Windows and CI checkouts.
+*.sql text eol=lf

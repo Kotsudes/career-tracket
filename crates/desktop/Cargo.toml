@@ -1,5 +1,6 @@
 [package]
 name = "career-desktop"
+default-run = "career-tracker"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,9 +11,15 @@ license.workspace = true
 name = "career-tracker"
 path = "src/main.rs"
 
+[[bin]]
+name = "career-tracker-poc"
+path = "src/poc_main.rs"
+
 [dependencies]
 career-application.workspace = true
 career-infrastructure.workspace = true
+career-domain.workspace = true
+thiserror.workspace = true
 gpui-kit.workspace = true
 tokio.workspace = true
 anyhow.workspace = true

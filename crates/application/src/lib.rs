@@ -1,4 +1,13 @@
-//! Capability ports exercised by the isolated Windows POC.
+//! Use cases and capability ports; no SQL, Windows or GPUI dependencies.
+mod catalog;
+mod preferences;
+pub use catalog::{
+    ApplicationRepository, ApplicationService, CatalogRepository, Category, Clock, ClockError,
+    Company, CompanyService, RepositoryError, ServiceError,
+};
+pub use preferences::{Appearance, PreferencesRepository};
+mod workspace;
+pub use workspace::{WorkspaceRepository, WorkspaceSummary};
 
 #[derive(Debug, thiserror::Error)]
 #[error("Windows capability failed: {0}")]

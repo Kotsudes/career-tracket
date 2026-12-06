@@ -1,12 +1,13 @@
 use anyhow::{Context as _, Result, bail};
 mod native_probe;
-mod theme;
+use crate::theme;
 
 use career_application::AutoStartService;
 use career_infrastructure::{
     instance::{InstanceCommand, WindowsInstance, forward, receive},
     poc_scheduler::{DeliveryEvent, PocScheduler},
     probe::ProbeStore,
+    storage::{StorageNamespace, StoragePaths},
     windows_poc::{AutoStartPreview, WindowsAutoStart, WindowsNotification},
 };
 use gpui_kit::{
@@ -391,7 +392,7 @@ pub fn run() -> Result<()> {
             .context("Executable has no parent")?
             .join("phase0-data"),
     };
-    std::fs::create_dir_all(&directory)?;
+    StoragePaths::new(&directory, StorageNamespace::Phase0).initialize()?;
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()

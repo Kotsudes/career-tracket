@@ -1,4 +1,4 @@
-//! Palette for the phase 0 validation surface, sourced from docs/design/DESIGN_SYSTEM.md.
+//! Shared product/POC palette and geometry, sourced from docs/design/DESIGN_SYSTEM.md.
 use gpui_kit::{
     App, WindowAppearance,
     component::{Theme, ThemeMode},
@@ -6,7 +6,7 @@ use gpui_kit::{
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum AppearanceChoice {
+pub(crate) enum AppearanceChoice {
     Light,
     Dark,
     #[default]
@@ -14,14 +14,14 @@ pub(super) enum AppearanceChoice {
 }
 
 impl AppearanceChoice {
-    pub(super) fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Light => "Clair",
             Self::Dark => "Sombre",
             Self::System => "Système",
         }
     }
-    pub(super) fn mode(self, appearance: WindowAppearance) -> ThemeMode {
+    pub(crate) fn mode(self, appearance: WindowAppearance) -> ThemeMode {
         match self {
             Self::Light => ThemeMode::Light,
             Self::Dark => ThemeMode::Dark,
@@ -29,7 +29,7 @@ impl AppearanceChoice {
         }
     }
 
-    pub(super) fn apply(self, cx: &mut App) {
+    pub(crate) fn apply(self, cx: &mut App) {
         let mode = self.mode(cx.window_appearance());
         Theme::change(mode, None, cx);
         let palette = Palette::for_mode(mode);
@@ -50,11 +50,22 @@ impl AppearanceChoice {
             theme.colors.primary = rgb(palette.primary).into();
             theme.colors.primary_foreground = rgb(0xffffff).into();
             theme.colors.ring = rgb(palette.focus).into();
+            theme.colors.sidebar = rgb(palette.sidebar).into();
+            theme.colors.sidebar_foreground = rgb(palette.foreground).into();
+            theme.colors.sidebar_border = rgb(palette.border).into();
+            theme.colors.sidebar_accent = rgb(palette.selection).into();
+            theme.colors.sidebar_accent_foreground = rgb(palette.selection_text).into();
+            theme.colors.group_box = rgb(palette.surface).into();
+            theme.colors.group_box_foreground = rgb(palette.foreground).into();
+            theme.colors.table = rgb(palette.surface).into();
+            theme.colors.table_head = rgb(palette.raised).into();
+            theme.colors.input = rgb(palette.surface).into();
         });
     }
 }
 
 struct Palette {
+    sidebar: u32,
     background: u32,
     foreground: u32,
     secondary_text: u32,
@@ -71,6 +82,7 @@ impl Palette {
     fn for_mode(mode: ThemeMode) -> Self {
         if mode.is_dark() {
             Self {
+                sidebar: 0x1b1f27,
                 background: 0x14171d,
                 foreground: 0xe5e7eb,
                 secondary_text: 0x9da8ba,
@@ -85,6 +97,7 @@ impl Palette {
             }
         } else {
             Self {
+                sidebar: 0xe9edf3,
                 background: 0xf5f7fa,
                 foreground: 0x202938,
                 secondary_text: 0x526176,

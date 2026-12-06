@@ -894,6 +894,7 @@ dependencies = [
 name = "career-application"
 version = "0.0.1"
 dependencies = [
+ "career-domain",
  "thiserror 2.0.21",
 ]
 
@@ -903,8 +904,10 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "career-application",
+ "career-domain",
  "career-infrastructure",
  "gpui-kit",
+ "thiserror 2.0.21",
  "tokio",
  "tray-icon",
 ]
@@ -912,13 +915,22 @@ dependencies = [
 [[package]]
 name = "career-domain"
 version = "0.0.1"
+dependencies = [
+ "chrono",
+ "thiserror 2.0.21",
+ "url",
+ "uuid",
+]
 
 [[package]]
 name = "career-infrastructure"
 version = "0.0.1"
 dependencies = [
  "career-application",
+ "career-domain",
+ "chrono",
  "notify-rust",
+ "serde_json",
  "sqlx",
  "tempfile",
  "thiserror 2.0.21",

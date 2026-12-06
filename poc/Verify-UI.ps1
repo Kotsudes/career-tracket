@@ -1,10 +1,11 @@
 # Native GPUI event verification; opens/recreates only this POC's window.
+param([string]$TargetDir = 'target', [ValidateSet('debug','release')][string]$Configuration = 'release')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$pocExe = Join-Path $repoRoot 'target/release/career-tracker.exe'
+$pocExe = Join-Path (Join-Path $repoRoot $TargetDir) ($Configuration + '/career-tracker-poc.exe')
 if (!(Test-Path -LiteralPath $pocExe)) { throw 'Run cargo build --workspace --release --locked first.' }
-if (@(Get-Process career-tracker -ErrorAction SilentlyContinue).Count -ne 0) {
+if (@(Get-Process -Name career-tracker,career-tracker-poc -ErrorAction SilentlyContinue).Count -ne 0) {
     throw 'Quit the existing POC first; this verification must own its process.'
 }
 $probeRoot = Join-Path $repoRoot ('target/ui-probe ' + [guid]::NewGuid().ToString('N'))

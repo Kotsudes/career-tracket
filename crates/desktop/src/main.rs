@@ -1,7 +1,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-mod poc;
+mod app;
+mod metrics;
+mod shell;
+mod theme;
 
 fn main() -> anyhow::Result<()> {
-    poc::run()
+    app::run()
 }

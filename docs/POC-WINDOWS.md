@@ -59,8 +59,8 @@ cargo test --workspace --locked
 cargo build --workspace --locked
 cargo build --workspace --release --locked
 $pocData = Join-Path (Get-Location) ("poc-data recette " + [guid]::NewGuid().ToString('N'))
-& .\target\debug\career-tracker.exe --self-check --data-dir "$pocData"
-& .\target\debug\career-tracker.exe --self-check --data-dir "$pocData"
+& .\target\debug\career-tracker-poc.exe --self-check --data-dir "$pocData"
+& .\target\debug\career-tracker-poc.exe --self-check --data-dir "$pocData"
 ```
 
 Les deux exécutions doivent afficher la même ligne synthétique conservée. Les tests automatisés couvrent aussi migration, CRUD, rollback, FK/WAL/timeout sur deux connexions et contention réelle. Ne pas effacer de dossier pour recommencer : choisir un nouvel identifiant.
@@ -80,7 +80,7 @@ Il démarre le release sans fenêtre, transmet NewApplication depuis un deuxièm
 ## Fenêtre, clavier, Tokio et cycle de vie
 
 ```powershell
-& .\target\debug\career-tracker.exe --data-dir "$pocData"
+& .\target\debug\career-tracker-poc.exe --data-dir "$pocData"
 ```
 
 1. Vérifier texte, compteur, les trois sondes et les choix Clair/Sombre/Système. Cliquer Incrémenter, puis Ctrl+I : le compteur augmente à chaque action.

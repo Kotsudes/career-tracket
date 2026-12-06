@@ -13,7 +13,7 @@ OutputBaseFilename=CareerTrackerPhase0-Setup
 UninstallDisplayName=Career Tracker Phase 0
 
 [Files]
-Source: "..\target\release\career-tracker.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\release\career-tracker-poc.exe"; DestDir: "{app}"; DestName: "career-tracker.exe"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\Career Tracker Phase 0"; Filename: "{app}\career-tracker.exe"; AppUserModelID: "CareerTracker.Phase0"

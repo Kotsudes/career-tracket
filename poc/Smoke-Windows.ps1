@@ -1,13 +1,13 @@
 # Real-process smoke; opens a window via IPC. No toast or registry operations.
-param([switch]$CrashFirst)
+param([switch]$CrashFirst, [string]$TargetDir = 'target', [ValidateSet('debug','release')][string]$Configuration = 'release')
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$pocExe = Join-Path $repoRoot 'target/release/career-tracker.exe'
+$pocExe = Join-Path (Join-Path $repoRoot $TargetDir) ($Configuration + '/career-tracker-poc.exe')
 if (!(Test-Path -LiteralPath $pocExe)) { throw 'Run cargo build --workspace --release --locked first.' }
-if (@(Get-Process career-tracker -ErrorAction SilentlyContinue).Count -ne 0) {
+if (@(Get-Process -Name career-tracker,career-tracker-poc -ErrorAction SilentlyContinue).Count -ne 0) {
     throw 'Quit the existing POC first; this smoke must own its primary process.'
 }
 $smokeRoot = Join-Path $repoRoot ('target/smoke ' + [guid]::NewGuid().ToString('N'))

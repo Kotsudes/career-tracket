@@ -11,7 +11,7 @@ Cocher uniquement après critères d'acceptation réellement vérifiés. Reporte
 - [x] P0.6 Autostart. AC : lancement à l'ouverture de session confirmé humainement, désactivation/nettoyage vérifiés, absence de lancement à la connexion suivante confirmée humainement.
 - [x] P0.7 Gate. AC : fmt/clippy/13 tests/builds debug et release réussis localement et en CI Windows distante ; preuves humaines consignées, Narrateur écarté à la demande de l'utilisateur. Run 47650581150, commit ab2345a.
 
-État au 2026-12-06 : **phase 0 validée**, P0.1 à P0.7 cochés. Contrôles locaux et CI Windows distante réussis, retours humains consignés. Narrateur non exécuté, écarté à la demande de l'utilisateur. La première CI en échec au checkout SHA-256 a été corrigée ; la seconde est réussie. Les preuves et limites sont dans [VALIDATION.md](VALIDATION.md) et les manipulations dans [POC-WINDOWS.md](POC-WINDOWS.md). Phase 1 non commencée.
+État au 2026-12-06 : **phase 0 validée**, P0.1 à P0.7 cochés. Phase 1 en cours : fondations T1.1–T1.3 validées localement ; T1.4 attend la recette humaine du nouveau shell, T1.5 la vérification de la CI adaptée. Narrateur reste écarté à la demande de l'utilisateur. Preuves dans [VALIDATION.md](VALIDATION.md), recette produit dans [PHASE-1.md](PHASE-1.md).
 
 Avancement indépendant de la gate :
 
@@ -34,11 +34,11 @@ Avancement indépendant de la gate :
 - [x] Dernier retour humain : « le cycle de vie fonctionne, le DPI aussi, les notifications aussi ». Confirmation des catégories de recette restantes ; ne pas inventer de relevés par scénario. Seule la CI distante reste à exécuter pour P0.7.
 
 ## Phase 1 — Fondations (P1)
-- [ ] T1.1 Stabiliser crates et ports, isoler POC des données de production. AC : domain ne dépend pas infrastructure, compilation.
-- [ ] T1.2 Créer migrations modèle métier, indexes, seed catégories/paramètres idempotent. AC : DB vide, réouverture et contraintes testées.
-- [ ] T1.3 Repositories, transactions, DTO, erreurs, validation, horloge injectable. AC : tests intégration avec DB temporaire.
-- [ ] T1.4 Shell GPUI navigation, layout, thème, composants formulaires/tableaux, états vides. AC : parcours clavier et redimensionnement manuels.
-- [ ] T1.5 GitHub Actions windows-latest (toolchain pin, cache, fmt, clippy, tests, build --locked). AC : pipeline reproductible, pas de secret ni données personnelles ; CI non lancée = non vérifiée.
+- [x] T1.1 Stabiliser crates et ports, isoler POC des données de production. AC : graphe vérifié, binaires et bases distincts, namespaces et sous-dossiers protégés, compilation et test de refus sans mutation réussis.
+- [x] T1.2 Créer migrations modèle métier, indexes, seed catégories/paramètres idempotent. AC : quinze tables MVP, index/FK/contraintes, DB vide et montée v1 vers v2, réouverture sans écraser les préférences et intégrité testées.
+- [x] T1.3 Repositories, transactions, DTO, erreurs, validation, horloge injectable. AC : ports et adaptateurs de fondation, valeurs métier typées, transaction candidature/historique et rollback après erreur, tests sur DB temporaire avec horloge fixe. Les CRUD complets restent dans les phases métier.
+- [x] T1.4 Shell GPUI navigation, layout, thème, composants formulaires/tableaux, états vides. Navigation/focus/thèmes/F5/redimensionnement/DPI et corrections d'alignement confirmés humainement. Voir PHASE-1.md.
+- [ ] T1.5 GitHub Actions windows-latest. Toolchain et actions épinglés, cache préparé, check/fmt à chaque push ; Clippy/suite complète en fin de phase et release à la livraison par workflow_dispatch, selon la nouvelle stratégie. AC : pipeline reproductible, sans données personnelles ; nouvelle configuration distante encore non exécutée.
 
 ## Phase 2 — Candidatures (P1)
 - [ ] T2.1 CRUD entreprise/catégorie et sélecteurs de formulaire. AC : pas de suppression référencée, doublons signalés.

@@ -10,15 +10,20 @@ publish = false
 license = "MIT"
 
 [workspace.dependencies]
+career-domain = { path = "crates/domain" }
 career-application = { path = "crates/application" }
 career-infrastructure = { path = "crates/infrastructure" }
 gpui-kit = "=0.12.0"
 anyhow = "1"
 thiserror = "2"
+chrono = { version = "=0.4.45", default-features = false, features = ["std", "now"] }
+uuid = { version = "=1.29.3", features = ["v4"] }
+serde_json = "=1.0.154"
+url = "=2.5.9"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util"] }
 sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "macros"] }
 tempfile = "3"
 tray-icon = "0.21"
 notify-rust = "4"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_Com", "Win32_UI_Shell"] }
 winreg = "0.56"

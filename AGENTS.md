@@ -37,13 +37,22 @@ Construire Career Tracker conformément à docs/SPECIFICATION.md. Cible Windows 
 - Après une nouvelle session Windows, réinitialiser le Developer PowerShell du Visual Studio existant si `msvcrt.lib` est introuvable. Ce défaut de bibliothèques d'environnement est distinct d'une DLL de macro verrouillée ; changer de dossier target ne le corrige pas et ne justifie pas une nouvelle installation de logiciel.
 
 ## Definition of done
-Pour chaque tâche : implémentation fonctionnelle, tests positifs et négatifs pertinents, documentation et checklist mises à jour, commandes exécutées et résultat réel consigné. Exécuter depuis la racine :
+Career Tracker est une application personnelle, locale et mono-utilisateur. Privilégier la livraison et des vérifications proportionnées ; aucun objectif chiffré de couverture.
+
+- Après chaque tâche de code, exécuter depuis la racine `cargo check --workspace --locked` et `cargo fmt --all`. Un build debug reste utile pour lancer une recette GUI ; une compilation release est réservée à une livraison.
+- Après une modification métier, exécuter seulement les tests ciblés pertinents. Priorité aux règles complexes, migrations/persistance SQLite, rappels, versions immuables des CV et sauvegarde/restauration, avec les cas d'échec qui protègent réellement les données.
+- Ne pas ajouter systématiquement de tests pour les CRUD simples, getters, composants graphiques ou opérations triviales. Éviter la duplication entre couches. Conserver les tests existants pertinents, sans les réécrire sans nécessité.
+- Privilégier la recette manuelle des interfaces. Les pilotes natifs existants restent disponibles pour diagnostiquer une régression ; ne pas en créer ni les relancer systématiquement pour chaque écran. Une validation visuelle indispensable reste distincte d'une compilation et d'un test de processus.
+- Réserver Clippy global et la suite complète aux fins de phase. Ne les répéter qu'après une correction ou un nouveau risque pertinent ; aucune désactivation silencieuse de test ou warning. La CI courante vérifie check/fmt ; les contrôles complets de fin de phase et le build de livraison sont déclenchables explicitement.
+- Consigner seulement l'implémentation, les résultats réellement obtenus, les limites utiles et la prochaine action dans VALIDATION.md ; actualiser les cases réellement terminées de ROADMAP.md. Ne pas relire intégralement le dépôt ou les spécifications à chaque tâche : lire les sections et sources concernées.
+
+Contrôles de fin de phase :
 
 ```powershell
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
-cargo build --workspace --locked
+cargo check --workspace --locked
 ```
 
-Les tests GUI manuels restent distincts des tests CI headless. Pas de désactivation silencieuse de tests ou warnings. Si un contrôle échoue, corriger ou consigner le blocage. Faire des commits petits et cohérents uniquement si le workflow utilisateur l'autorise.
+Une tâche est terminée lorsque le comportement prévu est implémenté, check/fmt et les tests ciblés nécessaires passent, les éventuelles validations humaines requises sont reçues, et les documents utiles sont actualisés. Si un contrôle échoue, corriger ou consigner le blocage. Ne jamais déclarer réussi un contrôle non exécuté. Faire des commits cohérents uniquement si le workflow utilisateur l'autorise.
