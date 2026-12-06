@@ -9,9 +9,9 @@ Cocher uniquement après critères d'acceptation réellement vérifiés. Reporte
 - [x] P0.4 Tray, cycle de vie, instance unique. AC : preuves automatiques et confirmation humaine du cycle de vie ; voir VALIDATION.md.
 - [x] P0.5 Notifications + scheduler. AC : preuves automatiques, identité technique vérifiée et confirmation humaine des notifications ; actions riches reportées conformément au MVP.
 - [x] P0.6 Autostart. AC : lancement à l'ouverture de session confirmé humainement, désactivation/nettoyage vérifiés, absence de lancement à la connexion suivante confirmée humainement.
-- [ ] P0.7 Gate. AC : fmt/clippy/tests/build et preuves Windows ; aucun test manuel requis en attente.
+- [x] P0.7 Gate. AC : fmt/clippy/13 tests/builds debug et release réussis localement et en CI Windows distante ; preuves humaines consignées, Narrateur écarté à la demande de l'utilisateur. Run 47650581150, commit ab2345a.
 
-État au 2026-12-06 : P0.1 à P0.6 validés avec les preuves automatiques et les retours humains, dont la confirmation globale du cycle de vie, des DPI et des notifications. Narrateur non exécuté, écarté à la demande de l'utilisateur. P0.7 reste ouverte : push autorisé et réussi, première CI Windows échouée au checkout SHA-256, correction du workflow en cours. Les preuves et limites sont dans [VALIDATION.md](VALIDATION.md) et les manipulations dans [POC-WINDOWS.md](POC-WINDOWS.md). Phase 1 non commencée.
+État au 2026-12-06 : **phase 0 validée**, P0.1 à P0.7 cochés. Contrôles locaux et CI Windows distante réussis, retours humains consignés. Narrateur non exécuté, écarté à la demande de l'utilisateur. La première CI en échec au checkout SHA-256 a été corrigée ; la seconde est réussie. Les preuves et limites sont dans [VALIDATION.md](VALIDATION.md) et les manipulations dans [POC-WINDOWS.md](POC-WINDOWS.md). Phase 1 non commencée.
 
 Avancement indépendant de la gate :
 

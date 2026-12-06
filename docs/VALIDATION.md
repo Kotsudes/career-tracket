@@ -2,7 +2,7 @@
 
 ## État courant — 2026-12-06
 
-**Gate phase 0 : NON VALIDÉE. Phase 1 non commencée.** P0.1 à P0.6 validés par les preuves automatiques et les retours humains successifs, dont la confirmation globale du cycle de vie, des DPI et des notifications. Narrateur non exécuté, écarté explicitement à la demande de l'utilisateur. Push autorisé et réussi vers `https://github.com/Kotsudes/career-tracket.git`. Première CI Windows distante en échec au checkout, avant tout contrôle Rust ; correction du format Git en cours (P0.7). [Manipulations exactes](POC-WINDOWS.md) et [versions/API/licences](DEPENDENCIES.md).
+**Gate phase 0 : VALIDÉE. Phase 1 non commencée.** P0.1 à P0.7 validés par les preuves automatiques locales, les retours humains successifs et la [CI Windows réussie](https://github.com/Kotsudes/career-tracket/actions/runs/47650581150) sur le commit `ab2345a984251b088d8dc1f580953aac395c201691d3a1565c2617dd7f2f92bd`. Narrateur non exécuté, écarté explicitement à la demande de l'utilisateur ; aucune conformité lecteur d'écran revendiquée. Push autorisé et réussi vers `https://github.com/Kotsudes/career-tracket.git`. [Manipulations exactes](POC-WINDOWS.md) et [versions/API/licences](DEPENDENCIES.md).
 
 ### Environnement réellement observé
 
@@ -147,6 +147,14 @@ Push explicitement autorisé. Le remote configuré est `Kotsudes/career-tracket`
 Premier commit local SHA-1 `ed1072675030e78d806cfcbfe9dfced2c26c419b` : push refusé par le protocole distant annonçant object-format=sha256. Diagnostic initial inversé, corrigé après lecture des capacités réelles. Export/import Git vers une copie SHA-256 isolée, vérification des contenus committés des 53 fichiers via hash-object, sans confondre les fins de ligne des checkouts Windows. Push du commit converti `10a251cc976d8b65da1a5209e265b454b5e6d70e7284260baa6ff14804979515` réussi. Git local aligné sur SHA-256, main suit origin/main ; état propre confirmé après rafraîchissement de l'index. Le déplacement initial a conservé le contenu original mais échoué sur le dossier masqué vide ; celui-ci a ensuite reçu une copie du Git converti vérifié. Sauvegarde SHA-1 complète conservée sous `target/git-conversion-a7a4b6b90def4fc69ea31d7d509c772a/original-sha1.git`.
 
 [Première CI Windows](https://github.com/Kotsudes/career-tracket/actions/runs/47650308898) réellement exécutée : échec du checkout avec Git 2.56.1, initialisation SHA-1 et fetch refusant le commit SHA-256. Toolchain, fmt, Clippy, tests et builds distants tous **skipped**, donc non validés. Correction minimale : `GIT_DEFAULT_HASH=sha256` sur le checkout officiel épinglé, afin d'initialiser le format attendu. Réexécution nécessaire ; aucune réussite distante anticipée, aucune phase 1 commencée.
+
+## CI Windows réussie et clôture de phase 0 — 2026-12-06
+
+La seconde exécution distante [47650581150](https://github.com/Kotsudes/career-tracket/actions/runs/47650581150), job `146085455539`, s'est terminée avec conclusion **success**, après correction du format Git du checkout. Toutes les étapes sont success, aucune étape de contrôle ignorée : checkout, installation Rust 1.100.1, fmt, Clippy avec `-D warnings`, tests, build debug et build release, avec --locked lorsque applicable. Logs inspectés : 4 tests desktop et 9 infrastructure réussis, soit **13 réussis, 0 échec, 0 ignoré** ; doctests sans cas. Runner Windows Server 2025 Datacenter, image `windows-2025-vs2026`, runner 2.338.2. Début 13:40:22 et fin 13:58:11 heure de Paris (12:40:22–12:58:11 UTC).
+
+Ce résultat valide les contrôles automatiques sur un environnement Windows distant propre. Les essais graphiques et de session restent les preuves humaines déjà consignées sur Windows 11 ; aucun essai GUI distant n'est revendiqué. La phase 0 est clôturée avec l'exception Narrateur explicitement demandée et les actions riches toast reportées conformément au MVP. Les statuts ouverts des journaux précédents sont historiques et remplacés par cet état courant. La phase 1 n'a pas été commencée.
+
+Cette clôture modifie seulement la documentation ; les sources et le workflow restent ceux du commit testé `ab2345a…`. Aucun contrôle Rust local supplémentaire nécessaire pour cette consignation. Le commit documentaire utilise `[skip ci]` pour éviter une nouvelle compilation des mêmes sources ; il ne constitue pas une nouvelle preuve de test. `git diff --check` exécuté et réussi avant l'envoi autorisé.
 
 ## Licence du projet — 2026-12-06
 

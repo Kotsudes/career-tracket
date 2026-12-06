@@ -1,7 +1,7 @@
 # Phase 0 — POC et gate de faisabilité
 
 ## Conclusion documentaire (2026-12-06)
-GO conditionnel pour Rust + GPUI Kit 0.12. La conclusion initiale était uniquement documentaire. Le workspace POC est compilé sur Windows MSVC en debug et release ; les tests SQLite, IPC, mutex, scheduler et autostart isolé sont exécutés. L'autostart réel P0.6 est validé, avec lancement et absence de lancement après désactivation confirmés humainement. La réception d'un toast installé est aussi confirmée. La gate reste NON VALIDÉE pour les recettes graphiques/DPI, le cycle de vie complet du tray, la veille et les preuves de CI encore ouvertes. Voir [VALIDATION.md](VALIDATION.md), [DEPENDENCIES.md](DEPENDENCIES.md) et la [recette reproductible](POC-WINDOWS.md). Ne pas confondre preuve documentaire, compilation, smoke automatique et recette humaine.
+**GO validé pour Rust + GPUI Kit 0.12 : phase 0 clôturée.** La conclusion initiale uniquement documentaire est désormais complétée par les builds Windows MSVC debug/release, 13 tests, fmt et Clippy réussis localement et dans la [CI Windows distante](https://github.com/Kotsudes/career-tracket/actions/runs/47650581150). L'utilisateur a confirmé clavier, thèmes, Tokio succès/erreur sans blocage, redimensionnement, DPI, tray, cycle de vie, notifications et autostart positif/négatif. Narrateur reste non exécuté, écarté explicitement à sa demande ; actions riches toast reportées conformément au MVP. Les retours humains globaux ne sont pas des mesures automatisées détaillées. Voir [VALIDATION.md](VALIDATION.md), [DEPENDENCIES.md](DEPENDENCIES.md) et la [recette reproductible](POC-WINDOWS.md). La phase 1 n'est pas commencée.
 
 Sources :
 - [GPUI Kit installation (0.12)](https://gpui-kit.com/docs/installation/)

@@ -43,7 +43,7 @@ Après validation de phase 0 :
 - `docs/VALIDATION.md` : registre initial des preuves et décisions.
 - `docs/design/` : design system et treize maquettes SVG officielles ; [analyse et correspondance avec la roadmap](docs/design/IMPLEMENTATION_NOTES.md).
 
-Le dépôt contient maintenant un workspace et les POC de phase 0. La gate reste fermée tant que les recettes graphiques et de session ne sont pas validées. Voir [VALIDATION.md](docs/VALIDATION.md) pour les résultats exécutés et [POC-WINDOWS.md](docs/POC-WINDOWS.md) pour les manipulations exactes.
+Le dépôt contient le workspace et les POC de phase 0, désormais validée : contrôles locaux, retours humains et [CI Windows distante réussie](https://github.com/Kotsudes/career-tracket/actions/runs/47650581150). Narrateur n'a pas été testé, à la demande de l'utilisateur. La phase 1 n'est pas commencée. Voir [VALIDATION.md](docs/VALIDATION.md) pour les preuves et limites, et [POC-WINDOWS.md](docs/POC-WINDOWS.md) pour les manipulations reproductibles.
 
 ## Exécuter les POC
 
