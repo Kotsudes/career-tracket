@@ -1,0 +1,21 @@
+[package]
+name = "career-infrastructure"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+career-application.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+notify-rust.workspace = true
+windows-sys.workspace = true
+winreg.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

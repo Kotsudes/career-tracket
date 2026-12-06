@@ -1,0 +1,21 @@
+[package]
+name = "career-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "career-tracker"
+path = "src/main.rs"
+
+[dependencies]
+career-application.workspace = true
+career-infrastructure.workspace = true
+gpui-kit.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+tray-icon.workspace = true

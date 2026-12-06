@@ -1,0 +1,8 @@
+/target/
+/poc-data*/
+*.log
+*.sqlite*
+*.db*
+/backups/
+/.agents/skills/
+/skills/
